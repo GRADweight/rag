@@ -20,7 +20,7 @@ from .guard import (
 )
 from .retrieve import Chunk, RetrievalResult, retrieve, cosine_similarity, ollama_embed
 from .judge import Judge, DummyJudge, JudgeResult
-from .pipeline import RAGPipeline, RAGResult
+from .pipeline import RAGPipeline, RAGResult, GuardPipeline, GuardResult
 from .eval_rag import run_eval, EvalResult
 
 __version__ = "1.0.0"
@@ -31,7 +31,7 @@ __all__ = [
     "analyse_prompt_injection", "detect_prompt_injection",
     "Chunk", "RetrievalResult", "retrieve", "cosine_similarity", "ollama_embed",
     "Judge", "DummyJudge", "JudgeResult",
-    "RAGPipeline", "RAGResult",
+    "RAGPipeline", "RAGResult", "GuardPipeline", "GuardResult",
     "run_eval", "EvalResult",
     "__version__",
 ]
