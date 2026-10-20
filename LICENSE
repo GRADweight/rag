@@ -1,0 +1,35 @@
+Copyright (c) 2026 GRADweight GmbH
+Alle Rechte vorbehalten.
+
+Dieses Repository enthält den RAG-Referenzbaustein der GRADweight GmbH:
+vier lauffähige Schichten (retrieve, guard, answer, eval) in `rag/`,
+lokal betreibbar über Ollama, SOVERAE-/DSG-konform. `numpy` ist die
+einzige externe Abhängigkeit; `requests` ist optional.
+
+Es handelt sich um ein geschütztes Werk im Sinne des
+Urheberrechtsgesetzes. Alle Inhalte sind geistiges Eigentum der
+GRADweight GmbH.
+
+Wiedergabe, Vervielfältigung, öffentliche Nutzung oder Weitergabe an
+Dritte ist ohne vorherige schriftliche Genehmigung der GRADweight GmbH
+nicht gestattet.
+
+## Ausnahmen und Community
+
+- **`rag/`** ist als Referenz-Baustein bewusst klein und lauffähig
+  gehalten. Die Verwendung als Ausgangspunkt für eigenen Code ist
+  erlaubt, mit Attribution
+  („GRADweight GmbH, rag/ v1.0.0, 2026-10").
+- **Beiträge** (Fehler in der Pipeline, neue Bench-Cases, Bugfixes,
+  fehlende Schichten): willkommen via Pull Request. Mit einem
+  gemergten PR wird der Beitrag unter derselben Lizenz veröffentlicht
+  (Contributor-Assign, keine gesonderte Abrede nötig).
+- **PyPI-Veröffentlichung** unter dem Namen `gradweight-rag` ist
+  GRADweight GmbH vorbehalten.
+
+## Relation zum Guardrails-Repo
+
+Die Signatur-Liste in `rag/guard.py` ist inline dupliziert, damit
+`rag` als eigenständiger KMU-Baustein lauffähig ist. Bei einer
+Änderung in `guardrails` (v1.4.0+) gilt diese Lizenz auch für die
+übernommene Logik.
