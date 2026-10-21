@@ -1,35 +1,45 @@
+# GRADweight · rag — MIT + kommerzielle Vorbehalte
+
+## MIT-Lizenz (für den Code)
+
 Copyright (c) 2026 GRADweight GmbH
-Alle Rechte vorbehalten.
 
-Dieses Repository enthält den RAG-Referenzbaustein der GRADweight GmbH:
-vier lauffähige Schichten (retrieve, guard, answer, eval) in `rag/`,
-lokal betreibbar über Ollama, SOVERAE-/DSG-konform. `numpy` ist die
-einzige externe Abhängigkeit; `requests` ist optional.
+MIT License
 
-Es handelt sich um ein geschütztes Werk im Sinne des
-Urheberrechtsgesetzes. Alle Inhalte sind geistiges Eigentum der
-GRADweight GmbH.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-Wiedergabe, Vervielfältigung, öffentliche Nutzung oder Weitergabe an
-Dritte ist ohne vorherige schriftliche Genehmigung der GRADweight GmbH
-nicht gestattet.
+The above copyright notice and this permission notice (including this
+"FOR-KUNDEN"-Zusatz) shall be included in all copies or substantial portions
+of the Software.
 
-## Ausnahmen und Community
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
-- **`rag/`** ist als Referenz-Baustein bewusst klein und lauffähig
-  gehalten. Die Verwendung als Ausgangspunkt für eigenen Code ist
-  erlaubt, mit Attribution
-  („GRADweight GmbH, rag/ v1.0.0, 2026-10").
-- **Beiträge** (Fehler in der Pipeline, neue Bench-Cases, Bugfixes,
-  fehlende Schichten): willkommen via Pull Request. Mit einem
-  gemergten PR wird der Beitrag unter derselben Lizenz veröffentlicht
-  (Contributor-Assign, keine gesonderte Abrede nötig).
-- **PyPI-Veröffentlichung** unter dem Namen `gradweight-rag` ist
-  GRADweight GmbH vorbehalten.
+## Kommerzielle Vorbehalte (GRADweight) — FOR-KUNDEN
 
-## Relation zum Guardrails-Repo
+Retrieval-Augmented-Generation für KMU-Dokumente (Baustein).
 
-Die Signatur-Liste in `rag/guard.py` ist inline dupliziert, damit
-`rag` als eigenständiger KMU-Baustein lauffähig ist. Bei einer
-Änderung in `guardrails` (v1.4.0+) gilt diese Lizenz auch für die
-übernommene Logik.
+Zusätzlich zu den MIT-Rechten gilt:
+
+* **Der Code** dieses Repos ist frei nutzbar (MIT, s.o.).
+* **Nicht** Teil dieses Repos ist das kommerzielle Kalkulationsmaterial —
+  Preise, Angebotskataloge, ROI-Template, Verhandlungsplaybook.  Das liegt
+  intern (GRADweight/preismaterial, «Alle Rechte vorbehalten»).
+* **Der Berater-Dienst** (Installation, Betrieb, Schulung, SLA) ist ein
+  kommerzielles Angebot von GRADweight GmbH und unterliegt «Alle Rechte
+  vorbehalten», sofern nicht schriftlich abweichend vereinbart.
+* **Attribution**: Nutzung als Ausgangspunkt für eigenen Code ist erlaubt;
+  Attribution «GRADweight GmbH, rag, v1» wird empfohlen.
+
+GRADweight GmbH · gradweight.ch → GRADweight GmbH (ein KMU-Unternehmen)
+Kontakt: edin@gradweight.ch

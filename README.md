@@ -10,6 +10,13 @@ des ai-prototypen-katalog) — er ist der **Baustein**, aus dem dieser und
 weitere Produkte gebaut werden. Die Schichten sind bewusst eigenständig,
 damit sie in jeder Anwendung laufen.
 
+## Für wen
+
+**KMU mit eigenen Dokumenten** (Rechnungen, Verträge, Handbücher) — für
+Teams, die ihre eigenen Daten lokal abfragen wollen, **ohne** sie in die
+Cloud zu schicken (DSG-/Sovereign-Kompromittierung).  Ein lauffähiger
+Baustein, kein fertiger Chatbot — aus ihm werden die RAG-Produkte gebaut.
+
 ## Die vier Schichten
 
 | # | Schicht | File | Was es leistet |
