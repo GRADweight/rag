@@ -8,7 +8,13 @@ def load(path, name, parent):
     spec.loader.exec_module(mod)
     return mod
 
-base = pathlib.Path("/Users/edin/code/GRADweight")
+# Repo root (parent of this scripts/ dir). No hardcoded absolute paths —
+# the script must be portable so it can ship in a public repo.
+import os
+base = pathlib.Path(os.environ.get(
+    "GRADROOT",
+    pathlib.Path(__file__).resolve().parents[2],
+))
 
 # load rag.guard
 rag_g = load(base/"rag/rag/guard.py", "rag_guard", base/"rag")
