@@ -84,3 +84,7 @@ print(result.answer, result.confidence, result.source)
   RAG-Chatbot (das Produkt, das auf diesem Baustein aufgebaut wird).
 
 **Kontakt:** edin@gradweight.ch · gradweight.ch
+
+
+---
+> **Pruefen vor Public:** `SICHERHEIT_UND_GRENZEN.md` — Bekannte Fehler, Haftung, Lizenz-Erklaerung (ein Satz je Repo).
