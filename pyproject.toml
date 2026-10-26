@@ -86,6 +86,8 @@ select = [
 ]
 ignore = [
     "TRY003",  # Fehlermeldungen direkt am raise sind hier lesbarer
+    "TRY004",  # Validierung externer Daten meldet einheitlich ValueError
+    "PERF203", # Wiederholungsschleifen brauchen try/except in der Schleife
     "RUF001",  # deutsche Typografie (« », –) ist beabsichtigt
     "RUF002",
     "RUF003",

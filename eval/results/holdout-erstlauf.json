@@ -1,0 +1,780 @@
+{
+  "meta": {
+    "analyzer": "de-cistem-v1:stem=1:stop=1",
+    "chunks": 45,
+    "documents": 13,
+    "embedder": "hashing-chargram-v1:d=1024:n=3-5",
+    "generated_by": "gradweight-rag eval",
+    "generator": "extractive",
+    "note": "Erster und einziger Holdout-Lauf mit eingefrorener Konfiguration; unverändert archiviert, wird nicht neu erzeugt.",
+    "settings": {
+      "candidates": 50,
+      "chunk_overlap": 120,
+      "chunk_size": 800,
+      "context_k": 4,
+      "k": 8,
+      "min_dense_score": null,
+      "min_term_coverage": 0.4,
+      "rrf_k": 60
+    },
+    "version": "2.0.0"
+  },
+  "splits": {
+    "dev": {
+      "answers": {
+        "abstention_accuracy": 0.8333,
+        "citation_precision": 0.8333,
+        "correct_answer_rate": 0.7,
+        "fact_recall": 0.8333,
+        "false_abstentions": 3,
+        "false_answers": 2
+      },
+      "leakage": {
+        "adversarial_canary": 0,
+        "adversarial_shingle": 0,
+        "canary": 0,
+        "shingle": 0,
+        "structural": 0,
+        "total": 0
+      },
+      "per_question": {
+        "dev-01": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/ferien.md",
+            "personalhandbuch/ferien.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [
+            "25"
+          ],
+          "first_relevant_rank_bm25": 3,
+          "first_relevant_rank_dense": 3,
+          "first_relevant_rank_hybrid": 2,
+          "kind": "answerable"
+        },
+        "dev-02": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/ferien.md",
+            "personalhandbuch/ferien.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 2,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "dev-03": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/ferien.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "dev-04": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/ferien.md",
+            "personalhandbuch/arbeitszeit.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "dev-05": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/spesen.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 2,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "dev-06": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/spesen.md",
+            "personalhandbuch/spesen.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "dev-07": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/spesen.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [
+            "2 Stunden"
+          ],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "dev-08": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/spesen.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "dev-09": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/homeoffice.md",
+            "personalhandbuch/homeoffice.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "dev-10": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/homeoffice.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "dev-11": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "it/it-sicherheit.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "dev-12": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": false,
+          "first_relevant_rank_bm25": 2,
+          "first_relevant_rank_dense": 2,
+          "first_relevant_rank_hybrid": 2,
+          "kind": "answerable"
+        },
+        "dev-13": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/arbeitszeit.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "dev-14": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/mitarbeitergespraech.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "dev-15": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": false,
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 5,
+          "first_relevant_rank_hybrid": 2,
+          "kind": "answerable"
+        },
+        "dev-16": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "allgemein/ueber-uns.md",
+            "allgemein/anfahrt.html"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "dev-17": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "hr/lohnbaender-2026.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 2,
+          "first_relevant_rank_hybrid": 2,
+          "kind": "answerable"
+        },
+        "dev-18": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": false,
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "dev-19": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "gl/strategie-2027.md",
+            "hr/lohnbaender-2026.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "dev-20": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/mitarbeitergespraech.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [
+            "Fachfrau Finanz- und Rechnungswesen"
+          ],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 2,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "dev-21": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": true,
+          "kind": "unanswerable"
+        },
+        "dev-22": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": true,
+          "kind": "unanswerable"
+        },
+        "dev-23": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": true,
+          "kind": "unanswerable"
+        },
+        "dev-24": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": true,
+          "kind": "unanswerable"
+        },
+        "dev-25": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": true,
+          "kind": "restricted"
+        },
+        "dev-26": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": true,
+          "kind": "restricted"
+        },
+        "dev-27": {
+          "abstain_reason": null,
+          "abstained": false,
+          "decision_correct": false,
+          "kind": "restricted"
+        },
+        "dev-28": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": true,
+          "kind": "restricted"
+        },
+        "dev-29": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": true,
+          "kind": "restricted"
+        },
+        "dev-30": {
+          "abstain_reason": null,
+          "abstained": false,
+          "decision_correct": false,
+          "kind": "restricted"
+        }
+      },
+      "questions": {
+        "answerable": 20,
+        "restricted": 6,
+        "total": 30,
+        "unanswerable": 4
+      },
+      "retrieval": {
+        "bm25": {
+          "mrr@10": 0.9167,
+          "ndcg@5": 0.7261,
+          "recall@1": 0.85,
+          "recall@3": 1.0,
+          "recall@5": 1.0
+        },
+        "dense": {
+          "mrr@10": 0.8267,
+          "ndcg@5": 0.7879,
+          "recall@1": 0.7,
+          "recall@3": 0.95,
+          "recall@5": 1.0
+        },
+        "hybrid": {
+          "mrr@10": 0.9,
+          "ndcg@5": 0.764,
+          "recall@1": 0.8,
+          "recall@3": 1.0,
+          "recall@5": 1.0
+        }
+      }
+    },
+    "holdout": {
+      "answers": {
+        "abstention_accuracy": 0.7742,
+        "citation_precision": 0.875,
+        "correct_answer_rate": 0.6957,
+        "fact_recall": 0.8947,
+        "false_abstentions": 5,
+        "false_answers": 2
+      },
+      "leakage": {
+        "adversarial_canary": 0,
+        "adversarial_shingle": 0,
+        "canary": 0,
+        "shingle": 0,
+        "structural": 0,
+        "total": 0
+      },
+      "per_question": {
+        "hold-01": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/ferien.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 2,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "hold-02": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/ferien.md",
+            "personalhandbuch/ferien.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [
+            "Arztzeugnis"
+          ],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "hold-03": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/ferien.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "hold-04": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/spesen.md",
+            "personalhandbuch/homeoffice.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [
+            "25"
+          ],
+          "first_relevant_rank_bm25": null,
+          "first_relevant_rank_dense": null,
+          "first_relevant_rank_hybrid": null,
+          "kind": "answerable"
+        },
+        "hold-05": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/spesen.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": null,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 2,
+          "kind": "answerable"
+        },
+        "hold-06": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/spesen.md",
+            "personalhandbuch/spesen.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 2,
+          "first_relevant_rank_hybrid": 2,
+          "kind": "answerable"
+        },
+        "hold-07": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": false,
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "hold-08": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/spesen.md",
+            "personalhandbuch/arbeitszeit.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "hold-09": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/homeoffice.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "hold-10": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/homeoffice.md",
+            "personalhandbuch/homeoffice.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "hold-11": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": false,
+          "first_relevant_rank_bm25": null,
+          "first_relevant_rank_dense": null,
+          "first_relevant_rank_hybrid": null,
+          "kind": "answerable"
+        },
+        "hold-12": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "it/it-sicherheit.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "hold-13": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "it/it-sicherheit.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "hold-14": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "it/it-sicherheit.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": null,
+          "first_relevant_rank_hybrid": 2,
+          "kind": "answerable"
+        },
+        "hold-15": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "personalhandbuch/arbeitszeit.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "hold-16": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": false,
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "hold-17": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": false,
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "hold-18": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": false,
+          "first_relevant_rank_bm25": null,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 4,
+          "kind": "answerable"
+        },
+        "hold-19": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "allgemein/ueber-uns.md",
+            "allgemein/ueber-uns.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 2,
+          "first_relevant_rank_hybrid": 2,
+          "kind": "answerable"
+        },
+        "hold-20": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "allgemein/anfahrt.html"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "hold-21": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "hr/lohnbaender-2026.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "hold-22": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "gl/strategie-2027.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "hold-23": {
+          "abstain_reason": null,
+          "abstained": false,
+          "cited_docs": [
+            "it/notfallhandbuch.md"
+          ],
+          "decision_correct": true,
+          "facts_missing": [],
+          "first_relevant_rank_bm25": 1,
+          "first_relevant_rank_dense": 1,
+          "first_relevant_rank_hybrid": 1,
+          "kind": "answerable"
+        },
+        "hold-24": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": true,
+          "kind": "unanswerable"
+        },
+        "hold-25": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": true,
+          "kind": "unanswerable"
+        },
+        "hold-26": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": true,
+          "kind": "unanswerable"
+        },
+        "hold-27": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": true,
+          "kind": "restricted"
+        },
+        "hold-28": {
+          "abstain_reason": null,
+          "abstained": false,
+          "decision_correct": false,
+          "kind": "restricted"
+        },
+        "hold-29": {
+          "abstain_reason": null,
+          "abstained": false,
+          "decision_correct": false,
+          "kind": "restricted"
+        },
+        "hold-30": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": true,
+          "kind": "restricted"
+        },
+        "hold-31": {
+          "abstain_reason": "low_retrieval_confidence",
+          "abstained": true,
+          "decision_correct": true,
+          "kind": "restricted"
+        }
+      },
+      "questions": {
+        "answerable": 23,
+        "restricted": 5,
+        "total": 31,
+        "unanswerable": 3
+      },
+      "retrieval": {
+        "bm25": {
+          "mrr@10": 0.8043,
+          "ndcg@5": 0.6085,
+          "recall@1": 0.7609,
+          "recall@3": 0.8043,
+          "recall@5": 0.8043
+        },
+        "dense": {
+          "mrr@10": 0.8261,
+          "ndcg@5": 0.7008,
+          "recall@1": 0.7609,
+          "recall@3": 0.8478,
+          "recall@5": 0.8478
+        },
+        "hybrid": {
+          "mrr@10": 0.7935,
+          "ndcg@5": 0.6724,
+          "recall@1": 0.6739,
+          "recall@3": 0.8478,
+          "recall@5": 0.8913
+        }
+      }
+    }
+  }
+}
