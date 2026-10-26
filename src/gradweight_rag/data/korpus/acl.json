@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "rules": [
+    {"pattern": "allgemein/kundenfeedback.txt", "classification": "intern", "groups": ["mitarbeitende"]},
+    {"pattern": "allgemein/**", "classification": "öffentlich", "groups": ["*"]},
+    {"pattern": "personalhandbuch/**", "classification": "intern", "groups": ["mitarbeitende"]},
+    {"pattern": "it/it-sicherheit.md", "classification": "intern", "groups": ["mitarbeitende"]},
+    {"pattern": "it/**", "classification": "vertraulich", "groups": ["it", "geschaeftsleitung"]},
+    {"pattern": "hr/**", "classification": "vertraulich", "groups": ["hr", "geschaeftsleitung"]},
+    {"pattern": "gl/**", "classification": "streng vertraulich", "groups": ["geschaeftsleitung"]}
+  ]
+}

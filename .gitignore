@@ -1,11 +1,30 @@
-.venv/
+# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
-.pytest_cache/
-.ruff_cache/
-.DS_Store
-*.log
+build/
+dist/
+
+# Umgebungen
+.venv/
+venv/
 .env
 .env.*
 !.env.example
+
+# Werkzeuge
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Lokale Artefakte
+*.log
+/index*.json
+/index*.json.gz
+/audit*.jsonl
+.DS_Store

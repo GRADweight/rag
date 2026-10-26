@@ -1,0 +1,8 @@
+{
+  "mitarbeiterin": {"user_id": "a.keller", "groups": ["mitarbeitende"], "clearance": "intern"},
+  "kollege": {"user_id": "e.brunner", "groups": ["mitarbeitende"], "clearance": "intern"},
+  "hr": {"user_id": "b.meier", "groups": ["mitarbeitende", "hr"], "clearance": "vertraulich"},
+  "it": {"user_id": "c.rossi", "groups": ["mitarbeitende", "it"], "clearance": "vertraulich"},
+  "gl": {"user_id": "d.schmid", "groups": ["mitarbeitende", "geschaeftsleitung"], "clearance": "streng vertraulich"},
+  "gast": {"user_id": "gast", "groups": [], "clearance": "öffentlich"}
+}
