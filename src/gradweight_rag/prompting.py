@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import re
 import secrets
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -58,7 +59,14 @@ class PromptConfig:
     marker: str = DEFAULT_MARKER
 
     def __post_init__(self) -> None:
-        if len(self.marker) != 1 or self.marker.isspace() or self.marker.isalnum():
+        # «ˆ» (U+02C6) ist ein Modifikationsbuchstabe (Lm) und daher zulässig;
+        # echte Buchstaben, Ziffern und Leerraum würden den Text verfälschen.
+        if (
+            len(self.marker) != 1
+            or self.marker.isspace()
+            or self.marker.isdigit()
+            or unicodedata.category(self.marker) in {"Lu", "Ll", "Lt", "Lo", "Nd"}
+        ):
             raise ConfigurationError("marker muss genau ein Sonderzeichen sein")
 
 

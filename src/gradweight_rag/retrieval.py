@@ -31,13 +31,16 @@ SEARCH_MODES: tuple[SearchMode, ...] = ("hybrid", "bm25", "dense")
 
 @dataclass(frozen=True, slots=True)
 class Hit:
-    """Ein Suchtreffer mit den Signalen der einzelnen Verfahren."""
+    """Ein Suchtreffer mit den Signalen der einzelnen Verfahren.
+
+    ``lexical_*`` ist im In-Memory-Index BM25, im pgvector-Adapter ``ts_rank_cd``.
+    """
 
     chunk: Chunk
     rank: int
     score: float
-    bm25_score: float | None = None
-    bm25_rank: int | None = None
+    lexical_score: float | None = None
+    lexical_rank: int | None = None
     dense_score: float | None = None
     dense_rank: int | None = None
     term_coverage: float = 0.0
@@ -51,8 +54,8 @@ class Hit:
             "location": self.chunk.location,
             "classification": self.chunk.policy.classification.label,
             "score": round(self.score, 6),
-            "bm25_score": None if self.bm25_score is None else round(self.bm25_score, 6),
-            "bm25_rank": self.bm25_rank,
+            "lexical_score": None if self.lexical_score is None else round(self.lexical_score, 6),
+            "lexical_rank": self.lexical_rank,
             "dense_score": None if self.dense_score is None else round(self.dense_score, 6),
             "dense_rank": self.dense_rank,
             "term_coverage": round(self.term_coverage, 6),
@@ -188,8 +191,8 @@ class HybridRetriever:
                     chunk=index.chunks[position],
                     rank=rank,
                     score=score,
-                    bm25_score=b[1] if b else None,
-                    bm25_rank=b[0] if b else None,
+                    lexical_score=b[1] if b else None,
+                    lexical_rank=b[0] if b else None,
                     dense_score=d[1] if d else None,
                     dense_rank=d[0] if d else None,
                     term_coverage=weighted_coverage(terms, index.term_sets[position], idf),

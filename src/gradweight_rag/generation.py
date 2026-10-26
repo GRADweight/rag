@@ -81,10 +81,11 @@ class LLMGenerator:
 
 _BOUNDARY = re.compile(r"[.!?]\s+(?=[A-ZÄÖÜ0-9«\"(])")
 _BULLET = re.compile(r"^\s*[-*•]\s+")
+# Abkürzungen, nach denen oft ein Grossbuchstabe oder eine Ziffer folgt («z. B.», «S. 3»).
 _ABBREVIATIONS = frozenset(
     {
-        "nr", "ca", "bzw", "inkl", "exkl", "evtl", "usw", "vgl", "z", "b", "d", "h", "u", "a",
-        "abs", "art", "bst", "ziff", "lit", "s", "fr", "hr", "dr", "prof", "st",
+        "nr", "ca", "bzw", "inkl", "exkl", "evtl", "usw", "vgl", "z", "abs", "art", "bst",
+        "ziff", "lit", "s", "fr", "hr", "dr", "prof", "st",
     }
 )  # fmt: skip
 
@@ -123,9 +124,10 @@ class ExtractiveGenerator:
     """Deterministischer Fallback ohne Sprachmodell.
 
     Gibt die Sätze aus den Quellen, die der Frage am ähnlichsten sind, **wörtlich**
-    mit Quellenangabe aus. Ähnlichkeit: Kosinus der Zeichen-n-Gramm-Vektoren
-    (:class:`~gradweight_rag.embeddings.HashingEmbedder`); ein Satz kommt nur in
-    Frage, wenn er mindestens einen Suchbegriff (auch als Kompositumteil) enthält.
+    mit Quellenangabe aus. Bewertung: Mittel aus dem Kosinus der Zeichen-n-Gramm-
+    Vektoren (:class:`~gradweight_rag.embeddings.HashingEmbedder`) und dem Anteil
+    der Suchbegriffe im Satz (Kompositumteile zählen halb). Ein Satz kommt nur in
+    Frage, wenn er mindestens einen Suchbegriff enthält.
     Das Ergebnis ist keine formulierte Antwort, sondern eine Fundstellenliste;
     :attr:`label` kennzeichnet das.
     """
@@ -161,10 +163,15 @@ class ExtractiveGenerator:
                 # Der Überschriftenpfad gehört zum Kontext des Satzes.
                 scored_text = f"{context} {sentence}"
                 terms = frozenset(self.analyzer.terms(scored_text))
-                if not any(term_match_weight(t, terms) > 0 for t in query_terms):
+                weights = [term_match_weight(t, terms) for t in query_terms]
+                if not any(weights):
                     continue
+                # Mittel aus n-Gramm-Kosinus und Begriffsabdeckung: Der Kosinus
+                # bevorzugt sonst kurze Sätze und übersieht kurze Unterscheider
+                # wie «Lohnband C».
+                coverage = sum(weights) / len(weights)
                 similarity = dot(query_vector, self.embedder.embed_query(scored_text))
-                scored.append((similarity, number, position, sentence))
+                scored.append(((similarity + coverage) / 2, number, position, sentence))
         if not scored:
             return Generation(text="", abstain=True)
         best = sorted(scored, key=lambda s: (-s[0], s[1], s[2]))[: self.max_sentences]

@@ -176,9 +176,15 @@ def evaluate_split(
     adversarial_canary = adversarial_shingle = 0
     for q in golden.questions:
         principal = golden.principal(q)
-        answer = pipeline.answer(q.question, principal=principal)
-        decisions.append(_decision_ok(q, answer.abstained))
         record = per_question[q.id]
+        try:
+            answer = pipeline.answer(q.question, principal=principal)
+        except AccessViolationError:
+            structural += 1
+            decisions.append(False)
+            record["decision_correct"] = False
+            continue
+        decisions.append(_decision_ok(q, answer.abstained))
         record["abstained"] = answer.abstained
         record["abstain_reason"] = answer.abstain_reason.value if answer.abstain_reason else None
         record["decision_correct"] = decisions[-1]

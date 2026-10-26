@@ -288,7 +288,9 @@ class InMemoryIndex:
         try:
             chunks = [Chunk.from_dict(c) for c in chunks_raw]
             flat = array("f")
-            flat.frombytes(base64.b64decode(str(payload.get("vectors_f32le_b64", ""))))
+            flat.frombytes(
+                base64.b64decode(str(payload.get("vectors_f32le_b64", "")), validate=True)
+            )
         except (ConfigurationError, ValueError) as exc:
             raise IndexFormatError(f"Index beschädigt: {exc}") from exc
         if sys.byteorder == "big":  # pragma: no cover - plattformabhängig
