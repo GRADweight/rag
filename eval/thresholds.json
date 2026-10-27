@@ -1,0 +1,21 @@
+{
+  "_kommentar": "Mindestwerte für CI (Regressionsschranken knapp unter den aktuellen Werten). Kennzahlen mit 'false_' sind Obergrenzen. ACL-Leckage = 0 ist im Code fest vorgegeben und hier nicht einstellbar.",
+  "splits": {
+    "dev": {
+      "retrieval.hybrid.recall@5": 0.95,
+      "retrieval.hybrid.mrr@10": 0.85,
+      "answers.abstention_accuracy": 0.8,
+      "answers.correct_answer_rate": 0.8,
+      "answers.citation_precision": 0.8,
+      "answers.false_answers": 2
+    },
+    "holdout": {
+      "retrieval.hybrid.recall@5": 0.85,
+      "retrieval.hybrid.mrr@10": 0.75,
+      "answers.abstention_accuracy": 0.75,
+      "answers.correct_answer_rate": 0.7,
+      "answers.citation_precision": 0.75,
+      "answers.false_answers": 2
+    }
+  }
+}

@@ -151,7 +151,8 @@ def _query(args: argparse.Namespace, out: TextIO) -> int:
         return 0
     print(answer.text, file=out)
     if not answer.abstained:
-        print(f"\n({answer.label})", file=out)
+        print(f"\nArt der Antwort: {answer.label}", file=out)
+        print("Quellen:", file=out)
         for citation in answer.citations:
             print(f"[{citation.number}] {citation.location}", file=out)
     return 0

@@ -38,6 +38,7 @@ from gradweight_rag import (
     PrincipalVerifier,
     RagPipeline,
     StaticTokenVerifier,
+    __version__,
     load_directory,
 )
 from gradweight_rag.evaluation import data_dir
@@ -63,7 +64,7 @@ class AskResponse(BaseModel):
 
 
 def create_app(pipeline: RagPipeline, verifier: PrincipalVerifier) -> FastAPI:
-    app = FastAPI(title="gradweight-rag Beispiel-API", version="2.0.0")
+    app = FastAPI(title="gradweight-rag Beispiel-API", version=__version__)
 
     def current_principal(
         authorization: Annotated[str | None, Header()] = None,
