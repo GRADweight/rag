@@ -139,12 +139,15 @@ def test_python_examples_run(path: str) -> None:
 
 
 def test_access_rule_examples_are_valid() -> None:
-    manifest = json.loads(_fenced(README, "json"))
-    assert len(AclManifest.from_dict(manifest).rules) == 2
-    front_matter = _fenced(README, "markdown")
-    fields, _, _ = split_front_matter(front_matter)
+    manifest = AclManifest.from_dict(json.loads(_fenced(README, "json")))
+    assert len(manifest.rules) == 2
+    assert all(rule.pattern != "**" for rule in manifest.rules)  # kein Catch-all im Beispiel
+    assert manifest.policy_for("anderes/datei.md") is None
+    fields, _, _ = split_front_matter(_fenced(README, "markdown"))
     policy = policy_from_fields(fields)
-    assert policy is not None and policy.groups == frozenset({"hr", "geschaeftsleitung"})
+    folder = manifest.policy_for("hr/strategie-lohnsystem.md")
+    assert policy is not None and folder is not None
+    assert policy.narrows(folder)  # das Beispiel verschärft die Ordnerregel
 
 
 def test_version_is_consistent() -> None:

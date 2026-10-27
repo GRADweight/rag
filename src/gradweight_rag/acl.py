@@ -156,6 +156,26 @@ class AccessPolicy:
         """``False``, wenn die Regel niemandem Zugriff gibt."""
         return bool(self.groups or self.users)
 
+    def narrows(self, other: AccessPolicy) -> bool:
+        """``True``, wenn diese Regel höchstens so viel freigibt wie ``other``.
+
+        Dann gilt für jeden Principal: Wer nach dieser Regel lesen darf, darf es auch
+        nach ``other``. Gruppenmitgliedschaften sind beim Indexieren unbekannt; eine
+        namentliche Freigabe zählt daher nur als Verschärfung, wenn ``other`` dieselbe
+        Person oder alle (``*``) freigibt.
+
+        >>> folder = AccessPolicy.create("vertraulich", groups=["hr", "gl"])
+        >>> AccessPolicy.create("streng vertraulich", groups=["gl"]).narrows(folder)
+        True
+        >>> AccessPolicy.create("intern", groups=["hr"]).narrows(folder)
+        False
+        """
+        if self.classification < other.classification:
+            return False
+        if EVERYONE in other.groups:
+            return True
+        return self.groups <= other.groups and self.users <= other.users
+
     def to_dict(self) -> dict[str, object]:
         return {
             "classification": self.classification.label,

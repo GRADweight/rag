@@ -156,24 +156,31 @@ it/it-sicherheit.md › Passwörter und Anmeldung
 Dazu finde ich in den freigegebenen Unterlagen nichts. low_retrieval_confidence
 ```
 
-Zugriffsregeln für eigene Dokumente, zum Beispiel als Front Matter:
-
-```markdown
----
-titel: Lohnbänder 2026
-klassifizierung: vertraulich
-gruppen: hr, geschaeftsleitung
----
-```
-
-oder für ganze Ordner in `acl.json` (erste passende Regel gilt, `**` über Ordnergrenzen):
+Zugriffsregeln für eigene Dokumente legt `acl.json` im Wurzelverzeichnis fest (erste
+passende Regel gilt, `**` über Ordnergrenzen, Vergleich ohne Rücksicht auf Gross- und
+Kleinschreibung). Dateien ohne passende Regel werden **nicht** indexiert; eine Regel für
+«alles» (`**`) ist möglich, aber bewusst nicht voreingestellt:
 
 ```json
 {"version": 1, "rules": [
-  {"pattern": "hr/**", "classification": "vertraulich", "groups": ["hr"]},
-  {"pattern": "**", "classification": "intern", "groups": ["mitarbeitende"]}
+  {"pattern": "hr/**", "classification": "vertraulich", "groups": ["hr", "geschaeftsleitung"]},
+  {"pattern": "handbuch/**", "classification": "intern", "groups": ["mitarbeitende"]}
 ]}
 ```
+
+Ein Dokument kann die Regel seines Ordners im Front Matter nur **verschärfen**, zum
+Beispiel `hr/strategie-lohnsystem.md`:
+
+```markdown
+---
+titel: Neues Lohnsystem (Entwurf)
+klassifizierung: streng vertraulich
+gruppen: geschaeftsleitung
+---
+```
+
+Lockert ein Dokument die Ordnerregel, steht eine Zugriffsangabe ausserhalb eines gültigen
+Kopfs oder ist eine Angabe doppelt, bricht das Indexieren ab.
 
 ## Zugriffsmodell und Garantien
 

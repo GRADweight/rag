@@ -1,8 +1,5 @@
 ---
 titel: Zielvereinbarung 2026 – Anna Keller
-klassifizierung: intern
-gruppen: hr
-benutzer: a.keller
 ---
 
 # Zielvereinbarung 2026 – Anna Keller

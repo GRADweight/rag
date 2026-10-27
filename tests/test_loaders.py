@@ -5,6 +5,8 @@ import logging
 from pathlib import Path
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from gradweight_rag import (
     AccessPolicy,
@@ -12,6 +14,8 @@ from gradweight_rag import (
     Classification,
     ConfigurationError,
     IngestError,
+    Principal,
+    is_authorized,
     load_directory,
     load_file,
 )
@@ -20,6 +24,7 @@ from gradweight_rag.loaders import (
     glob_to_regex,
     html_to_markdown,
     iter_source_files,
+    normalize_relative_path,
     policy_from_fields,
     split_front_matter,
 )
@@ -40,7 +45,7 @@ def test_demo_corpus_policies(demo_documents: list) -> None:  # type: ignore[typ
     assert by_id["hr/lohnbaender-2026.md"].policy == AccessPolicy.create(
         "vertraulich", groups=["hr", "geschaeftsleitung"]
     )
-    # Front Matter hat Vorrang vor acl.json («hr/**» wäre vertraulich).
+    # Eigene Regel in acl.json vor «hr/**».
     assert by_id["hr/zielvereinbarung-a-keller.md"].policy == AccessPolicy.create(
         "intern", groups=["hr"], users=["a.keller"]
     )
@@ -249,3 +254,214 @@ def test_documents_from_texts() -> None:
         ("a", "A", "Text"),
         ("b", "B", "# B\nText"),
     ]
+
+
+# --- Regressionstests aus dem externen Review (Prüfskript p2) -------------------
+
+CATCH_ALL = {
+    "version": 1,
+    "rules": [
+        {"pattern": "hr/**", "classification": "vertraulich", "groups": ["hr"]},
+        {"pattern": "**", "classification": "intern", "groups": ["mitarbeitende"]},
+    ],
+}
+NO_CATCH_ALL = {"version": 1, "rules": CATCH_ALL["rules"][:1]}
+ANNA = Principal.create("a.keller", groups=["mitarbeitende"], clearance="intern")
+SECRET = (
+    "klassifizierung: streng vertraulich\ngruppen: geschaeftsleitung\n---\n"
+    "# Geheim\nÜbernahme X für CHF 4 Mio.\n"
+)
+HEADERS = {
+    "ok": ("gl/plan.md", "---\n" + SECRET),
+    "leading blank line": ("gl/plan.md", "\n\n---\n" + SECRET),
+    "trailing space": ("gl/plan.md", "---  \n" + SECRET),
+    "bom": ("gl/plan.md", "﻿---\n" + SECRET),
+    "crlf txt": ("gl/plan.txt", ("---\n" + SECRET).replace("\n", "\r\n")),
+}
+
+
+def _corpus(tmp_path: Path, manifest: dict[str, object], files: dict[str, str]) -> Path:
+    _write(tmp_path / "acl.json", json.dumps(manifest))
+    for rel, content in files.items():
+        target = tmp_path / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content.encode("utf-8"))
+    return tmp_path
+
+
+@pytest.mark.parametrize("case", list(HEADERS))
+def test_header_variants_are_recognized(tmp_path: Path, case: str) -> None:
+    rel, content = HEADERS[case]
+    (doc,) = load_directory(_corpus(tmp_path, NO_CATCH_ALL, {rel: content}))
+    assert doc.policy.classification is Classification.STRICTLY_CONFIDENTIAL
+    assert not is_authorized(ANNA, doc.policy)
+    assert "Übernahme" in doc.text and "klassifizierung" not in doc.text
+
+
+@pytest.mark.parametrize("case", list(HEADERS))
+def test_document_rule_must_not_loosen_catch_all(tmp_path: Path, case: str) -> None:
+    rel, content = HEADERS[case]
+    with pytest.raises(IngestError, match="lockert"):
+        load_directory(_corpus(tmp_path, CATCH_ALL, {rel: content}))
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "--- x\n" + SECRET,  # ungültige Startzeile
+        "Einleitung\n---\n" + SECRET,  # Kopf nicht am Anfang
+        "# Titel\n\nKlassifizierung: streng vertraulich\n",
+        "- Gruppen: geschaeftsleitung\n",
+        "---\ntitel: x\n---\nText\nklassifizierung: streng vertraulich\n",
+    ],
+)
+def test_access_lines_outside_a_valid_header_are_rejected(tmp_path: Path, content: str) -> None:
+    with pytest.raises(IngestError):
+        load_directory(_corpus(tmp_path, CATCH_ALL, {"gl/plan.md": content}))
+
+
+def test_folder_rule_matching_ignores_case_and_unicode_form(tmp_path: Path) -> None:
+    files = {"HR/lohn.md": "# Lohn\n", "Hr/Lohnbänder.md": "# Bänder\n"}
+    docs = load_directory(_corpus(tmp_path, CATCH_ALL, files))
+    assert {d.policy.classification for d in docs} == {Classification.CONFIDENTIAL}
+    assert not any(is_authorized(ANNA, d.policy) for d in docs)
+
+
+def test_loosening_front_matter_is_rejected(tmp_path: Path) -> None:
+    files = {"hr/lohn.md": "---\nklassifizierung: intern\ngruppen: mitarbeitende\n---\n# Lohn\n"}
+    with pytest.raises(IngestError, match="lockert"):
+        load_directory(_corpus(tmp_path, CATCH_ALL, files))
+    tighter = {"hr/lohn.md": "---\nklassifizierung: streng vertraulich\ngruppen: hr\n---\n# L\n"}
+    (doc,) = load_directory(_corpus(tmp_path, NO_CATCH_ALL, tighter))
+    assert doc.policy.classification is Classification.STRICTLY_CONFIDENTIAL
+
+
+def test_default_policy_is_also_only_narrowed(tmp_path: Path) -> None:
+    _write(tmp_path / "a.md", "---\nklassifizierung: öffentlich\ngruppen: '*'\n---\nText")
+    with pytest.raises(IngestError, match="Standardregel"):
+        load_directory(tmp_path, default_policy=INTERN)
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        (
+            "<html><head><title>L</title></head><body><p>Band C</p>"
+            "<meta name='gw-classification' content='öffentlich'></body></html>"
+        ),
+        "<p>Text</p><meta name='gw-classification' content='öffentlich'>",
+        (
+            "<head><meta name='gw-classification' content='vertraulich'>"
+            "<meta name='GW-Classification' content='öffentlich'></head>"
+        ),
+    ],
+)
+def test_html_meta_only_once_and_only_in_head(tmp_path: Path, html: str) -> None:
+    with pytest.raises(IngestError, match="Meta-Angabe"):
+        load_directory(_corpus(tmp_path, CATCH_ALL, {"hr/export.html": html}))
+
+
+def test_html_meta_in_head_without_explicit_head_tag(tmp_path: Path) -> None:
+    html = (
+        "<title>T</title><meta name='gw-classification' content='streng vertraulich'>"
+        "<meta name='gw-groups' content='hr'><h1>T</h1><p>x</p>"
+    )
+    (doc,) = load_directory(_corpus(tmp_path, NO_CATCH_ALL, {"hr/a.html": html}))
+    assert doc.policy == AccessPolicy.create("streng vertraulich", groups=["hr"])
+
+
+@pytest.mark.parametrize(
+    ("header", "groups"),
+    [
+        ("gruppen: [hr, geschaeftsleitung]", {"hr", "geschaeftsleitung"}),
+        ("gruppen: ['hr', \"geschaeftsleitung\"]", {"hr", "geschaeftsleitung"}),
+        ("gruppen:\n  - hr\n  - 'geschaeftsleitung'", {"hr", "geschaeftsleitung"}),
+        ("gruppen: hr, geschaeftsleitung", {"hr", "geschaeftsleitung"}),
+        ("gruppen: []", set()),
+    ],
+)
+def test_yaml_lists(header: str, groups: set[str]) -> None:
+    fields, _, _ = split_front_matter(f"---\nklassifizierung: vertraulich\n{header}\n---\nx")
+    policy = policy_from_fields(fields)
+    assert policy is not None and policy.groups == frozenset(groups)
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        "gruppen: [hr, [gl]]",
+        "gruppen: [hr",
+        "gruppen: [hr,, gl]",
+        "gruppen: {a: b}",
+        "gruppen: 'hr",
+        "  eingerueckt: x",
+        "- ohne schluessel",
+        "gruppen:\n  - ''",
+        "klassifizierung: intern\nklassifizierung: streng vertraulich",
+        "klassifizierung: [intern]",
+    ],
+)
+def test_malformed_headers_are_rejected(header: str) -> None:
+    with pytest.raises(IngestError):
+        policy_from_fields(split_front_matter(f"---\n{header}\n---\nx")[0])
+
+
+def test_symlinked_directories_are_not_followed(tmp_path: Path) -> None:
+    outside = tmp_path / "aussen"
+    _write(outside / "geheim.md", "# geheim")
+    root = tmp_path / "root"
+    _write(root / "a.md", "# a")
+    (root / "verlinkt").symlink_to(outside, target_is_directory=True)
+    assert [d.doc_id for d in load_directory(root, default_policy=INTERN)] == ["a.md"]
+
+
+def test_load_file_with_manifest_needs_relative_path(tmp_path: Path) -> None:
+    _write(tmp_path / "hr" / "l.md", "# Lohn\n")
+    manifest = AclManifest.from_dict(CATCH_ALL)
+    with pytest.raises(ConfigurationError, match="relativen Pfad"):
+        load_file(tmp_path / "hr" / "l.md", manifest=manifest)
+    doc = load_file(tmp_path / "hr" / "l.md", root=tmp_path, manifest=manifest)
+    assert doc.doc_id == "hr/l.md" and doc.policy.classification is Classification.CONFIDENTIAL
+    with pytest.raises(IngestError, match="nicht unter"):
+        load_file(tmp_path / "hr" / "l.md", root=tmp_path / "anders", manifest=manifest)
+
+
+def test_path_normalization() -> None:
+    assert normalize_relative_path("HR\\Lohnbänder//./x.MD") == "hr/lohnbänder/x.md"
+    with pytest.raises(ConfigurationError):
+        normalize_relative_path("hr/../gl/x.md")
+    with pytest.raises(ConfigurationError):
+        AclManifest.from_dict(
+            {"version": 1, "rules": [{"pattern": "../**", "classification": "intern"}]}
+        )
+
+
+def test_pdf_naming_a_higher_classification_is_rejected(tmp_path: Path) -> None:
+    pytest.importorskip("pypdf")
+    (tmp_path / "x.pdf").write_bytes(make_pdf(["Klassifizierung: streng vertraulich"]))
+    with pytest.raises(IngestError, match="streng vertraulich"):
+        load_file(tmp_path / "x.pdf", default_policy=INTERN)
+    (tmp_path / "y.pdf").write_bytes(make_pdf(["Klassifizierung: intern"]))
+    assert load_file(tmp_path / "y.pdf", default_policy=INTERN).policy == INTERN
+
+
+POLICIES = st.builds(
+    AccessPolicy,
+    classification=st.sampled_from(list(Classification)),
+    groups=st.frozensets(st.sampled_from(["a", "b", "*"])),
+    users=st.frozensets(st.sampled_from(["u1", "u2"])),
+)
+PRINCIPALS = st.builds(
+    Principal,
+    user_id=st.sampled_from(["u1", "u2", "u3"]),
+    groups=st.frozensets(st.sampled_from(["a", "b", "c"])),
+    clearance=st.sampled_from(list(Classification)),
+)
+
+
+@given(document=POLICIES, folder=POLICIES, principal=PRINCIPALS)
+def test_narrowing_never_grants_more(
+    document: AccessPolicy, folder: AccessPolicy, principal: Principal
+) -> None:
+    if document.narrows(folder) and is_authorized(principal, document):
+        assert is_authorized(principal, folder)

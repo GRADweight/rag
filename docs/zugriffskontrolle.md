@@ -30,17 +30,36 @@ Folgen:
 
 ## Herkunft der Regeln
 
-Beim Laden erhält jedes Dokument genau eine Regel, in dieser Reihenfolge:
+Beim Laden erhält jedes Dokument genau eine Regel:
 
-1. Front Matter (Markdown, Text) mit `klassifizierung`, `gruppen`, `benutzer`
-   (englische Schlüssel `classification`, `groups`, `users` sind gleichwertig) oder
-   HTML-Meta `gw-classification`, `gw-groups`, `gw-users`;
-2. erste passende Regel aus `acl.json`;
-3. die ausdrücklich übergebene Standardregel (`--default-classification`).
+1. **Basisregel**: erste passende Regel aus `acl.json`, sonst die ausdrücklich übergebene
+   Standardregel (`--default-classification`). Pfadmuster werden ohne Rücksicht auf Gross-
+   und Kleinschreibung, nach Unicode-NFC und mit `/` als Trenner verglichen (`HR/lohn.md`
+   fällt unter `hr/**`).
+2. **Dokumentregel** (optional): Front Matter mit `klassifizierung`, `gruppen`, `benutzer`
+   (gleichwertig `classification`, `groups`, `users`) oder HTML-Meta `gw-classification`,
+   `gw-groups`, `gw-users` im `<head>`. Sie darf die Basisregel nur verschärfen
+   (`AccessPolicy.narrows`: Stufe mindestens gleich hoch, Gruppen und Benutzer eine
+   Teilmenge, ausser die Basisregel gibt `*` frei). Ein Eigenschaftstest prüft, dass eine
+   verschärfende Regel nie jemandem Zugriff gibt, den die Basisregel ausschliesst.
 
-Fehlt alles, bricht das Laden mit `IngestError` ab. Symbolische Links und versteckte
-Pfade werden übersprungen, damit keine Dateien ausserhalb des Verzeichnisses in den
-Index gelangen.
+Das Laden bricht mit `IngestError` ab, wenn
+
+* keine Regel gilt (es gibt keine stillschweigende Voreinstellung),
+* die Dokumentregel die Basisregel lockert,
+* eine Zugriffsangabe ausserhalb eines gültigen Kopfs steht (etwa weil der Kopf nicht mit
+  `---` beginnt; bei PDF, wenn der Text eine höhere Klassifizierung nennt als die Regel),
+* ein Schlüssel oder eine Meta-Angabe doppelt vorkommt, eine Liste nicht lesbar ist oder
+  eine `gw-*`-Meta-Angabe ausserhalb von `<head>` steht.
+
+Der Kopf darf nach einem BOM und Leerzeilen beginnen, Leerzeichen nach `---` und
+Windows-Zeilenenden sind erlaubt; Listen sind als `[a, b]`, als eingerückte `- a`-Zeilen
+oder kommagetrennt zulässig. `load_file` braucht mit `acl.json` den relativen Pfad
+(`root=` oder `doc_id=`). Symbolische Links und versteckte Pfade werden nicht verfolgt.
+
+Diese Regeln stammen aus einem externen Review, das mehrere Wege fand, auf denen ein
+falsch geschriebener Kopf zuvor still ignoriert wurde und eine allgemeinere Ordnerregel
+griff. Jeder dieser Fälle ist als Regressionstest in `tests/test_loaders.py` erfasst.
 
 ## Herkunft des Principals
 
