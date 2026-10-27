@@ -181,3 +181,21 @@ def test_no_internal_references() -> None:
             text = path.read_text(encoding="utf-8")
             for needle in forbidden:
                 assert needle not in text, (path, needle)
+
+
+def test_python_snippets_in_docs_compile() -> None:
+    """Beispiele in docs/ brauchen teils eine Datenbank; sie werden nur kompiliert."""
+    for path in (ROOT / "docs").glob("*.md"):
+        for code, _ in _python_examples(path.read_text(encoding="utf-8")):
+            compile(code, str(path), "exec")
+
+
+def test_latency_figures_match_measurement() -> None:
+    data = json.loads((ROOT / "eval" / "results" / "latenz.json").read_text(encoding="utf-8"))
+    for row in data["results"]:
+        assert f"{row['search_ms_median']} ms bei {row['chunks']}" in README.replace("\n  ", " ")
+    largest = data["results"][-1]
+    assert f"bei {largest['chunks']} Abschnitten {largest['build_seconds']} s" in README.replace(
+        "\n  ", " "
+    )
+    assert data["date"] == "2026-10-27" and "27.10.2026" in README

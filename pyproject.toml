@@ -104,7 +104,7 @@ quote-style = "double"
 [tool.mypy]
 strict = true
 python_version = "3.10"
-files = ["src/gradweight_rag", "examples"]
+files = ["src/gradweight_rag", "examples", "scripts"]
 warn_unreachable = true
 
 [[tool.mypy.overrides]]

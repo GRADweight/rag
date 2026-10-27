@@ -327,12 +327,19 @@ Kurzfassung, keine Rechtsberatung; Details mit Artikelangaben in
   lexikalisch und erfasst keine Bedeutung. Für Synonyme braucht es ein Embedding-Modell.
 * **Konfidenzschwelle**: Der Standardwert ist auf dem Demo-Korpus kalibriert und muss für
   andere Korpora und Embedding-Modelle neu bestimmt werden.
-* **Skalierung**: Der In-Memory-Index vergleicht linear mit allen freigegebenen Abschnitten
-  und ist für Korpora im Bereich weniger tausend Abschnitte gedacht; für mehr ist der
-  pgvector-Adapter vorgesehen.
+* **Skalierung**: Der In-Memory-Index vergleicht in reinem Python linear mit allen
+  freigegebenen Abschnitten. Messung mit `scripts/latenz.py` am 27.10.2026 (Linux-Container,
+  2 vCPU Intel Xeon 2.80 GHz, Python 3.13, synthetisch vervielfachtes Demo-Korpus): Median
+  der Suchzeit 22.4 ms bei 504, 88.6 ms bei 2000 und 222.7 ms bei 5009 Abschnitten; der
+  Aufbau des Index dauerte bei 5009 Abschnitten 9.85 s (`eval/results/latenz.json`). Für
+  grössere Korpora ist der pgvector-Adapter vorgesehen.
 * **Prompt-Injection**: Spotlighting senkt das Risiko, beseitigt es nicht. Ein
   manipuliertes Modell kann Inhalte verfälschen, aber nur aus freigegebenen Quellen.
 * **HTTP-Beispiel**: kein gehärteter Server (kein TLS, kein Rate-Limiting, Demo-Tokens).
+* **Sprachmodelle**: Die Adapter sind gegen einen lokalen Testserver im OpenAI-Format
+  geprüft, nicht gegen laufende Instanzen von Ollama, vLLM, LiteLLM oder OpenAI. Kleine
+  lokale Modelle halten das verlangte JSON-Format nicht immer ein; solche Antworten werden
+  verworfen und führen zur Enthaltung.
 * **Evaluation**: kleines, selbst erstelltes Goldset; keine Messung mit Sprachmodell.
 
 ## Entwicklung

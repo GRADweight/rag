@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-27",
+  "python": "3.13.17",
+  "platform": "Linux-6.18.44-fc-v165-x86_64-with-glibc2.39",
+  "processor": "x86_64",
+  "cpu_count": 2,
+  "results": [
+    {
+      "chunks": 504,
+      "build_seconds": 0.94,
+      "search_ms_median": 22.4,
+      "search_ms_max": 33.7
+    },
+    {
+      "chunks": 2000,
+      "build_seconds": 3.85,
+      "search_ms_median": 88.6,
+      "search_ms_max": 187.5
+    },
+    {
+      "chunks": 5009,
+      "build_seconds": 9.85,
+      "search_ms_median": 222.7,
+      "search_ms_max": 389.8
+    }
+  ],
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.80GHz",
+  "note": "Gemessen mit scripts/latenz.py in einem Linux-Container (Cloud-VM)."
+}
