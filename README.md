@@ -16,8 +16,9 @@ cannot influence rankings or scores (verified with property-based tests). Retrie
 combines an in-house BM25 with German normalization and stemming, dense vectors from an
 OpenAI-compatible `/embeddings` endpoint or a deterministic offline hashing embedder, and
 Reciprocal Rank Fusion; answers must cite their sources, are checked for citation and
-number consistency, and otherwise abstain. An optional pgvector adapter enforces the same
-access rules inside parameterized SQL. Documentation is in German.
+number consistency, and otherwise abstain. An optional pgvector adapter applies the same
+access rules inside parameterized SQL; its default exact search keeps the non-interference
+property, while the optional HNSW mode can leak result counts. Documentation is in German.
 
 ## Was die Bibliothek leistet
 
@@ -205,9 +206,13 @@ liest niemand.
 3. **Nachkontrolle.** Jeder Treffer wird vor der Weitergabe erneut geprüft; eine
    Verletzung bricht die Anfrage mit `AccessViolationError` ab. Das gilt auch für Zeilen,
    die der pgvector-Adapter aus der Datenbank erhält.
-4. **Einheitliche Enthaltung.** «Gibt es nicht» und «nicht freigegeben» ergeben dieselbe
+4. **Datenbank.** Im pgvector-Adapter steht der Filter in jeder SQL-Abfrage. Die
+   Nicht-Interferenz gilt dort nur für die exakte Suche (Standard); mit HNSW filtert
+   PostgreSQL erst nach dem Index-Scan, gesperrte Zeilen können Treffer verdrängen
+   ([docs/pgvector.md](docs/pgvector.md)).
+5. **Einheitliche Enthaltung.** «Gibt es nicht» und «nicht freigegeben» ergeben dieselbe
    Meldung: «Dazu finde ich in den freigegebenen Unterlagen nichts.»
-5. **Principal aus der Anmeldung.** Die API verlangt den Principal als Pflichtargument.
+6. **Principal aus der Anmeldung.** Die API verlangt den Principal als Pflichtargument.
    Das HTTP-Beispiel (`examples/http_api.py`, Extra `api`) liest ihn ausschliesslich über
    einen austauschbaren `PrincipalVerifier` aus dem `Authorization`-Header; Felder wie
    `groups` im Anfragekörper werden mit HTTP 422 abgewiesen.
@@ -300,10 +305,13 @@ Zugriffskontrolle anschlägt.
 
 `PgVectorStore` und `PgVectorRetriever` arbeiten mit jeder DB-API-Verbindung im Stil
 `%(name)s` (z. B. psycopg 3). Der Zugriffsfilter steht in den SQL-Dateien unter
-`src/gradweight_rag/stores/sql/`; Werte des Principals sind immer Parameter. Optional
-aktiviert `rls.sql` Row Level Security als zweite Schicht. CI testet gegen eine
-nachgebildete Verbindung; ein Integrationstest läuft gegen ein echtes PostgreSQL.
-Anleitung: [docs/pgvector.md](docs/pgvector.md).
+`src/gradweight_rag/stores/sql/`; Werte des Principals sind immer Parameter. Standard ist
+die exakte Vektorsuche; die approximative HNSW-Suche ist wählbar, hat aber einen
+gemessenen Seitenkanal. Zwei optionale Zeilenrichtlinien stehen zur Wahl: über
+Sitzungsvariablen (schützt vor vergessenem `WHERE`, nicht vor SQL-Zugriff als
+Abfragerolle) oder über Datenbankrollen. CI testet gegen eine nachgebildete Verbindung, ein
+Integrationstest gegen echtes PostgreSQL mit pgvector. Details und Messungen:
+[docs/pgvector.md](docs/pgvector.md).
 
 ## Hinweise zum revDSG
 

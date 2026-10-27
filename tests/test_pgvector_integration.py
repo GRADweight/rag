@@ -21,6 +21,7 @@ import pytest
 
 from gradweight_rag import (
     EVERYONE,
+    AccessPolicy,
     Chunker,
     HashingEmbedder,
     Principal,
@@ -28,6 +29,7 @@ from gradweight_rag import (
     load_directory,
 )
 from gradweight_rag.evaluation import data_dir, load_golden
+from gradweight_rag.loaders import documents_from_texts
 from gradweight_rag.stores.pgvector import PgVectorRetriever, PgVectorStore, load_sql
 
 DSN = os.environ.get("GW_RAG_PG_DSN")
@@ -64,7 +66,7 @@ def loaded(connection: Any) -> Any:
         cur.execute("DROP ROLE IF EXISTS gw_rag_reader_test")
     connection.commit()
     store = PgVectorStore(connection, embedder)
-    store.create_schema(embedder.dimension, row_level_security=True)
+    store.create_schema(embedder.dimension, rls="session")
     assert store.replace_documents(chunks) == len(chunks)
     return embedder, chunks
 
@@ -145,3 +147,177 @@ def test_row_level_security_filters_without_where_clause(connection: Any, loaded
         with connection.cursor() as cur:
             cur.execute("RESET ROLE")
         connection.commit()
+
+
+def test_session_policy_does_not_protect_against_sql_access_as_reader(
+    connection: Any, loaded: Any
+) -> None:
+    """Dokumentierte Grenze von rls.sql: Die Leserolle kann ihren Kontext selbst setzen."""
+    with connection.cursor() as cur:
+        cur.execute("SET ROLE gw_rag_reader_test")
+        cur.execute(
+            load_sql("set_context"),
+            {"user_id": "angreifer", "groups_json": '["geschaeftsleitung", "*"]',
+             "clearance_text": "3"},
+        )  # fmt: skip
+        cur.execute("SELECT DISTINCT doc_id FROM gw_rag_chunks")
+        visible = {row[0] for row in cur.fetchall()}
+    connection.rollback()
+    with connection.cursor() as cur:
+        cur.execute("RESET ROLE")
+    connection.commit()
+    assert "gl/strategie-2027.md" in visible
+
+
+ROLES = [
+    "a.keller", "gw_rag_group_mitarbeitende", "gw_rag_group_hr",
+    *(f"gw_rag_clearance_{level}" for level in range(4)),
+]  # fmt: skip
+
+
+def _drop_roles(cur: Any) -> None:
+    from psycopg import sql
+
+    for role in ROLES:
+        cur.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (role,))
+        if cur.fetchone():
+            cur.execute(sql.SQL("DROP OWNED BY {}").format(sql.Identifier(role)))
+            cur.execute(sql.SQL("DROP ROLE {}").format(sql.Identifier(role)))
+
+
+def test_role_based_policy_resists_self_set_context(connection: Any, loaded: Any, dsn: str) -> None:
+    import psycopg
+    from psycopg import errors, sql
+
+    _, chunks = loaded
+    with connection.cursor() as cur:
+        _drop_roles(cur)
+        for role in ROLES:
+            login = sql.SQL("LOGIN") if role == "a.keller" else sql.SQL("NOLOGIN")
+            cur.execute(sql.SQL("CREATE ROLE {} {}").format(sql.Identifier(role), login))
+        for level in range(1, 4):  # höhere Stufe ist Mitglied der tieferen
+            cur.execute(
+                sql.SQL("GRANT {} TO {}").format(
+                    sql.Identifier(f"gw_rag_clearance_{level - 1}"),
+                    sql.Identifier(f"gw_rag_clearance_{level}"),
+                )
+            )
+        for granted in ("gw_rag_clearance_1", "gw_rag_group_mitarbeitende"):
+            cur.execute(sql.SQL('GRANT {} TO "a.keller"').format(sql.Identifier(granted)))
+        cur.execute('GRANT SELECT ON gw_rag_chunks TO "a.keller"')
+        cur.execute("DROP POLICY IF EXISTS gw_rag_read ON gw_rag_chunks")
+        cur.execute(load_sql("rls_roles"))
+    connection.commit()
+    anna = _principals()["mitarbeiterin"]
+    expected = {c.doc_id for c in chunks if is_authorized(anna, c.policy)}
+    try:
+        # Eigene Anmeldung als Benutzerrolle (lokale Testinstanz mit trust-Authentisierung).
+        with psycopg.connect(dsn, user="a.keller") as own, own.cursor() as cur:
+            cur.execute(
+                load_sql("set_context"),
+                {"user_id": "x", "groups_json": '["geschaeftsleitung"]', "clearance_text": "3"},
+            )
+            cur.execute("SELECT DISTINCT doc_id FROM gw_rag_chunks")
+            visible = {row[0] for row in cur.fetchall()}
+            assert visible == expected  # Sitzungsvariablen wirken nicht
+            assert "gl/strategie-2027.md" not in visible
+            with pytest.raises(errors.InsufficientPrivilege):
+                cur.execute("SET ROLE gw_rag_clearance_3")
+    finally:
+        connection.rollback()
+        with connection.cursor() as cur:
+            cur.execute("DROP POLICY IF EXISTS gw_rag_read_roles ON gw_rag_chunks")
+            cur.execute(load_sql("rls"))  # Sitzungsrichtlinie für die übrigen Tests
+            _drop_roles(cur)
+        connection.commit()
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "it's Ferien", r"C:\Users\ferien", "Ferien:* | !Lohn", "a:b Ferien", "Ferien & (Lohn",
+        "x'); DROP TABLE gw_rag_chunks; --", "Ferien <-> Lernende", "O'Brien\\'s Ferientage",
+    ],
+)  # fmt: skip
+def test_fulltext_handles_special_characters(connection: Any, loaded: Any, query: str) -> None:
+    embedder, _ = loaded
+    anna = _principals()["mitarbeiterin"]
+    hits = PgVectorRetriever(connection, embedder).search(query, principal=anna, k=3)
+    assert all(is_authorized(anna, h.chunk.policy) for h in hits)
+
+
+NEAR = documents_from_texts(
+    [
+        (f"gl/nah-{i}.md", f"# Ferien Lernende {i}\n\nWie viele Ferientage haben Lernende? {i}.",
+         AccessPolicy.create("streng vertraulich", groups=["geschaeftsleitung"]))
+        for i in range(200)
+    ]
+)  # fmt: skip
+QUESTION = "Wie viele Ferientage haben Lernende?"
+
+
+def _search(connection: Any, embedder: Any, **kwargs: Any) -> list[tuple[object, ...]]:
+    anna = _principals()["mitarbeiterin"]
+    hits = PgVectorRetriever(connection, embedder, candidates=50, **kwargs).search(
+        QUESTION, principal=anna, k=8
+    )
+    return [(h.chunk.chunk_id, h.rank, h.dense_rank, h.lexical_rank, h.score) for h in hits]
+
+
+@pytest.fixture
+def with_restricted_near_duplicates(connection: Any, loaded: Any) -> Iterator[Any]:
+    """200 gesperrte Beinahe-Duplikate der Frage; HNSW-Index wird erzwungen."""
+    embedder, _ = loaded
+    # Gelöschte Zeilen bleiben bis zum VACUUM im HNSW-Graphen und verdrängen bei
+    # approximativer Suche ebenfalls Treffer; daher zuerst aufräumen.
+    connection.autocommit = True
+    with connection.cursor() as cur:
+        cur.execute("VACUUM gw_rag_chunks")
+    connection.autocommit = False
+    with connection.cursor() as cur:
+        cur.execute("SET enable_seqscan = off")  # Planer soll den Index nehmen, wo er kann
+    connection.commit()
+    before = {
+        "exact": _search(connection, embedder),
+        "approximate": _search(connection, embedder, search_strategy="approximate",
+                               iterative_scan=False),
+    }  # fmt: skip
+    PgVectorStore(connection, embedder).replace_documents(Chunker().split_all(NEAR))
+    yield embedder, before
+    for doc in NEAR:
+        PgVectorStore(connection, embedder).delete_document(doc.doc_id)
+    with connection.cursor() as cur:
+        cur.execute("RESET enable_seqscan")
+    connection.commit()
+
+
+def test_exact_search_is_not_influenced_by_restricted_rows(
+    connection: Any, with_restricted_near_duplicates: Any
+) -> None:
+    embedder, before = with_restricted_near_duplicates
+    assert _search(connection, embedder) == before["exact"]
+
+
+def test_approximate_search_leaks_through_result_count(
+    connection: Any, with_restricted_near_duplicates: Any
+) -> None:
+    """Dokumentierte Grenze: HNSW filtert nach dem Index-Scan."""
+    embedder, before = with_restricted_near_duplicates
+    after = _search(connection, embedder, search_strategy="approximate", iterative_scan=False)
+    dense_before = sum(1 for row in before["approximate"] if row[2] is not None)
+    dense_after = sum(1 for row in after if row[2] is not None)
+    assert dense_after < dense_before
+
+
+def test_iterative_scan_mitigates_on_pgvector_08(
+    connection: Any, with_restricted_near_duplicates: Any
+) -> None:
+    with connection.cursor() as cur:
+        cur.execute("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
+        (version,) = cur.fetchone()
+    connection.rollback()
+    if tuple(int(x) for x in version.split(".")[:2]) < (0, 8):
+        pytest.skip(f"pgvector {version}: iterative Scans erst ab 0.8.0")
+    embedder, before = with_restricted_near_duplicates
+    after = _search(connection, embedder, search_strategy="approximate", iterative_scan=True)
+    assert sum(1 for row in after if row[2] is not None) == len(before["exact"])

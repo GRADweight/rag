@@ -1,8 +1,11 @@
 -- name: rls
--- Optionale zweite Schutzschicht: Zeilenrichtlinie (Row Level Security).
+-- Optionale Zeilenrichtlinie (Row Level Security) über Sitzungsvariablen.
 -- Wirkt nur für Rollen, die weder Superuser noch Eigentümer der Tabelle sind.
 -- Die Abfragerolle setzt den Kontext pro Transaktion (siehe set_context.sql);
 -- fehlt er oder ist er leer, liefert die Richtlinie keine Zeilen.
+-- ACHTUNG: Die Abfragerolle kann diese Variablen selbst setzen. Die Richtlinie schützt
+-- vor einem vergessenen oder falschen WHERE im Anwendungscode, nicht vor jemandem mit
+-- SQL-Zugriff als Abfragerolle. Dafür: rls_roles.sql.
 ALTER TABLE gw_rag_chunks ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS gw_rag_read ON gw_rag_chunks;

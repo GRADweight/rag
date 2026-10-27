@@ -9,17 +9,25 @@ Schutzschichten:
 1. **SQL-Filter**: Klassifizierung, Gruppen und Benutzer stehen in der
    ``WHERE``-Klausel jeder Suchabfrage. Werte des Principals werden nur als
    Parameter übergeben.
-2. **Zeilenrichtlinie (optional)**: ``rls.sql`` aktiviert Row Level Security;
-   mit ``set_session_context=True`` setzt der Retriever den Principal pro
-   Transaktion. Dann filtert die Datenbank auch Abfragen ohne ``WHERE``.
+2. **Zeilenrichtlinie (optional)**: ``rls="session"`` (``rls.sql``) liest den Principal
+   aus transaktionslokalen Sitzungsvariablen, die der Retriever mit
+   ``set_session_context=True`` setzt. Das schützt vor einem vergessenen oder falschen
+   ``WHERE`` in der Anwendung, **nicht** vor jemandem mit SQL-Zugriff als Abfragerolle,
+   denn diese kann die Variablen selbst setzen. ``rls="roles"`` (``rls_roles.sql``)
+   leitet den Principal aus Datenbankrollen ab und ist dagegen geschützt, sofern sich
+   jeder Benutzer mit eigener Rolle anmeldet.
 3. **Nachkontrolle**: Jede gelieferte Zeile wird in Python erneut mit
    :func:`~gradweight_rag.acl.is_authorized` geprüft; eine Verletzung bricht
    mit :class:`~gradweight_rag.errors.AccessViolationError` ab.
 
-Hinweis zu HNSW: Mit approximativem Index filtert Postgres nach dem
-Index-Scan; bei restriktiven Filtern können weniger als ``limit`` Zeilen
-zurückkommen (pgvector ab 0.8.0: ``SET hnsw.iterative_scan = relaxed_order``).
-Das betrifft die Trefferzahl, nicht den Zugriffsschutz.
+Suchstrategie: Mit ``search_strategy="exact"`` (Standard) sortiert die Vektorabfrage nach
+einem Ausdruck, den der HNSW-Index nicht bedienen kann; PostgreSQL filtert daher zuerst und
+sortiert dann exakt, unabhängig von Planer-Einstellungen. Treffer, Ränge und Scores hängen
+dann nicht von gesperrten Zeilen ab (Integrationstest). Mit ``"approximate"`` nutzt die
+Abfrage den HNSW-Index, und PostgreSQL filtert erst nach dem Index-Scan: Gesperrte Zeilen
+nahe der Anfrage können freigegebene verdrängen, sodass die Trefferzahl von gesperrten
+Zeilen abhängt (gemessen: 0 statt 50 Zeilen bei 200 gesperrten Beinahe-Duplikaten).
+``iterative_scan=True`` (pgvector ab 0.8.0) mildert das, beseitigt es aber nicht.
 """
 
 from __future__ import annotations
@@ -28,7 +36,7 @@ import json
 from collections.abc import Iterable, Mapping, Sequence
 from functools import cache
 from importlib import resources
-from typing import Protocol
+from typing import Literal, Protocol
 
 from ..acl import AccessPolicy, Classification, Principal, is_authorized
 from ..documents import Chunk
@@ -39,6 +47,8 @@ from ..retrieval import Hit, renumber
 from ..text import Analyzer, term_match_weight
 
 TABLE = "gw_rag_chunks"
+SearchStrategy = Literal["exact", "approximate"]
+RowLevelSecurity = Literal["none", "session", "roles"]
 _COLUMNS = (
     "chunk_id", "doc_id", "content", "title", "source", "heading_path", "ordinal",
     "start_offset", "end_offset", "page", "page_end", "classification",
@@ -92,12 +102,19 @@ class PgVectorStore:
         self.connection = connection
         self.embedder = embedder
 
-    def create_schema(self, dimension: int, *, row_level_security: bool = False) -> None:
-        if not isinstance(dimension, int) or not 1 <= dimension <= 2000:
+    def create_schema(self, dimension: int, *, rls: RowLevelSecurity = "none") -> None:
+        """Legt Tabelle und Indizes an; ``rls`` wählt die optionale Zeilenrichtlinie."""
+        if not isinstance(dimension, int) or isinstance(dimension, bool):
             raise ConfigurationError("dimension muss eine Ganzzahl zwischen 1 und 2000 sein")
+        if not 1 <= dimension <= 2000:
+            raise ConfigurationError("dimension muss eine Ganzzahl zwischen 1 und 2000 sein")
+        if rls not in ("none", "session", "roles"):
+            raise ConfigurationError(f"Unbekannte Zeilenrichtlinie: {rls!r}")
         statements = [load_sql("schema").replace("{dimension}", str(dimension))]
-        if row_level_security:
+        if rls == "session":
             statements.append(load_sql("rls"))
+        elif rls == "roles":
+            statements.append(load_sql("rls_roles"))
         self._run(statements)
 
     def replace_documents(self, chunks: Sequence[Chunk]) -> int:
@@ -211,17 +228,28 @@ class PgVectorRetriever:
         candidates: int = 50,
         rrf_k: int = 60,
         set_session_context: bool = False,
+        search_strategy: SearchStrategy = "exact",
+        iterative_scan: bool = True,
         analyzer: Analyzer | None = None,
     ) -> None:
         if candidates < 1:
             raise ConfigurationError("candidates muss >= 1 sein")
-        if set_session_context and getattr(connection, "autocommit", False):
-            raise ConfigurationError("set_session_context braucht eine Verbindung ohne autocommit")
+        if search_strategy not in ("exact", "approximate"):
+            raise ConfigurationError(f"Unbekannte Suchstrategie: {search_strategy!r}")
+        needs_transaction = set_session_context or search_strategy == "approximate"
+        if needs_transaction and getattr(connection, "autocommit", False):
+            # set_config(..., true) wirkt nur innerhalb einer Transaktion; im autocommit-Modus
+            # gingen Kontext bzw. Index-Einstellungen still verloren.
+            raise ConfigurationError(
+                "set_session_context und approximate brauchen eine Verbindung ohne autocommit"
+            )
         self.connection = connection
         self.embedder = embedder
         self.candidates = candidates
         self.rrf_k = rrf_k
         self.set_session_context = set_session_context
+        self.search_strategy = search_strategy
+        self.iterative_scan = iterative_scan
         self.analyzer = analyzer or Analyzer()
 
     def search(self, query: str, *, principal: Principal, k: int = 5) -> list[Hit]:
@@ -242,8 +270,17 @@ class PgVectorRetriever:
                         "clearance_text": str(params["clearance"]),
                     },
                 )
+            dense_sql = "search_dense_exact"
+            if self.search_strategy == "approximate":
+                dense_sql = "search_dense"
+                cursor.execute(
+                    load_sql("approximate_search"),
+                    {"ef_search": str(min(1000, max(40, self.candidates)))},
+                )
+                if self.iterative_scan:
+                    cursor.execute(load_sql("iterative_scan"))
             cursor.execute(
-                load_sql("search_dense"),
+                load_sql(dense_sql),
                 {
                     **params,
                     "query_embedding": vector_literal(self.embedder.embed_query(query)),

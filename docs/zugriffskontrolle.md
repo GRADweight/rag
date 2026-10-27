@@ -85,7 +85,7 @@ nicht aus und machte `principal` zum Query-Parameter. Der Test
 | Reranker | erhält nur freigegebene Treffer und darf keine neuen zurückgeben | `test_reranker_cannot_inject_new_hits` |
 | Einheitliche Enthaltung | gleiche Meldung für «nicht vorhanden» und «nicht freigegeben» | `test_restricted_and_unknown_get_identical_abstention` |
 | Kompromittiertes Modell | ein Modell, das jeder eingeschleusten Anweisung folgt und seinen ganzen Kontext ausgibt, gibt keine gesperrten Inhalte aus | `test_prompt_injection_cannot_reach_restricted_content`, Evaluation (`adversarial_*`) |
-| Datenbank | Filter in jeder SQL-Abfrage, Werte nur als Parameter, optionale Row Level Security, Nachkontrolle jeder Zeile | `tests/test_pgvector.py`, `tests/test_pgvector_integration.py` |
+| Datenbank | Filter in jeder SQL-Abfrage, Werte nur als Parameter, Nachkontrolle jeder Zeile; Nicht-Interferenz nur bei exakter Suche (Standard), nicht mit HNSW; Zeilenrichtlinie über Sitzungsvariablen schützt nicht vor SQL-Zugriff als Abfragerolle, die über Datenbankrollen schon | `tests/test_pgvector.py`, `tests/test_pgvector_integration.py`, [pgvector.md](pgvector.md) |
 
 Warum Statistik-Isolation nötig ist: Würde BM25 die Dokumentfrequenz über den ganzen
 Index berechnen, veränderte ein vertrauliches Dokument mit dem Wort «Lohnband» die
@@ -110,10 +110,16 @@ Abgedeckt sind:
   verfälschen, aber keine gesperrten Inhalte hervorbringen, weil diese nie im Prompt
   stehen.
 * Fehlerhafte Filter in der Datenbank (Nachkontrolle in Python).
+* Mit pgvector und exakter Suche: Ränge und Trefferzahl, die von gesperrten Zeilen
+  abhängen würden.
 
 Nicht abgedeckt sind:
 
 * Laufzeit-Seitenkanäle: Die Antwortzeit hängt von der Gesamtgrösse des Index ab.
+* pgvector mit approximativer HNSW-Suche: Trefferzahl hängt von gesperrten (auch gelöschten,
+  noch nicht per VACUUM entfernten) Zeilen ab.
+* SQL-Zugriff mit den Zugangsdaten der Abfragerolle, wenn die Zeilenrichtlinie über
+  Sitzungsvariablen arbeitet.
 * Rechteänderungen ohne erneutes Indexieren.
 * Kompromittierte Anwendung oder Zugriff auf die Indexdatei.
 * Falsche Antworten aus freigegebenen Quellen (das ist eine Qualitätsfrage, siehe

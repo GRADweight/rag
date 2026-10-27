@@ -89,8 +89,9 @@ class FakeConnection:
 
 @pytest.mark.parametrize(
     "name",
-    ["schema", "rls", "set_context", "delete_document", "insert_chunk", "search_dense",
-     "search_fulltext"],
+    ["schema", "rls", "rls_roles", "set_context", "delete_document", "insert_chunk",
+     "search_dense", "search_dense_exact", "search_fulltext", "approximate_search",
+     "iterative_scan"],
 )  # fmt: skip
 def test_sql_files_exist_and_are_named(name: str) -> None:
     assert load_sql(name).startswith(f"-- name: {name}\n")
@@ -98,8 +99,10 @@ def test_sql_files_exist_and_are_named(name: str) -> None:
 
 
 def test_both_searches_contain_the_acl_filter() -> None:
-    for name in ("search_dense", "search_fulltext"):
+    for name in ("search_dense", "search_dense_exact", "search_fulltext"):
         assert ACL_CLAUSE in load_sql(name)
+    # Exakte Suche: Sortierung, die der HNSW-Index nicht bedienen kann.
+    assert "ORDER BY score DESC, c.chunk_id" in load_sql("search_dense_exact")
     with pytest.raises(ConfigurationError):
         load_sql("../schema")
 
@@ -108,7 +111,7 @@ def test_principal_values_are_only_parameters() -> None:
     connection = FakeConnection()
     retriever = PgVectorRetriever(connection, HashingEmbedder(16), candidates=7)
     retriever.search("Ferien Lohnband", principal=HOSTILE, k=3)
-    assert connection.names() == ["search_dense", "search_fulltext"]
+    assert connection.names() == ["search_dense_exact", "search_fulltext"]
     for query, params in connection.executed:
         assert HOSTILE.user_id not in query and "OR TRUE" not in query
         assert params["user_id"] == HOSTILE.user_id
@@ -125,7 +128,10 @@ def test_principal_values_are_only_parameters() -> None:
 def test_rows_are_fused_and_mapped() -> None:
     connection = FakeConnection(
         {
-            "search_dense": [_row("b", ["*"], 0, 0.8), _row("a", ["mitarbeitende"], 1, 0.9)],
+            "search_dense_exact": [
+                _row("b", ["*"], 0, 0.8),
+                _row("a", ["mitarbeitende"], 1, 0.9),
+            ],
             "search_fulltext": [_row("a", ["mitarbeitende"], 1, 0.5)],
         }
     )
@@ -138,7 +144,7 @@ def test_rows_are_fused_and_mapped() -> None:
 
 
 def test_unauthorized_row_from_database_fails_closed() -> None:
-    connection = FakeConnection({"search_dense": [_row("lohn", ["hr"], 2, 0.9)]})
+    connection = FakeConnection({"search_dense_exact": [_row("lohn", ["hr"], 2, 0.9)]})
     with pytest.raises(AccessViolationError):
         PgVectorRetriever(connection, HashingEmbedder(16)).search("Lohn", principal=STAFF)
     assert connection.rollbacks == 1
@@ -156,6 +162,32 @@ def test_session_context_for_row_level_security() -> None:
     with pytest.raises(ConfigurationError, match="autocommit"):
         PgVectorRetriever(FakeConnection(autocommit=True), HashingEmbedder(16),
                           set_session_context=True)  # fmt: skip
+    with pytest.raises(ConfigurationError, match="autocommit"):
+        PgVectorRetriever(FakeConnection(autocommit=True), HashingEmbedder(16),
+                          search_strategy="approximate")  # fmt: skip
+    PgVectorRetriever(FakeConnection(autocommit=True), HashingEmbedder(16))  # exakt: erlaubt
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "names"),
+    [
+        ({}, ["search_dense_exact", "search_fulltext"]),
+        ({"search_strategy": "approximate"},
+         ["approximate_search", "iterative_scan", "search_dense", "search_fulltext"]),
+        ({"search_strategy": "approximate", "iterative_scan": False},
+         ["approximate_search", "search_dense", "search_fulltext"]),
+    ],
+)  # fmt: skip
+def test_search_strategies(kwargs: dict[str, object], names: list[str]) -> None:
+    connection = FakeConnection()
+    PgVectorRetriever(connection, HashingEmbedder(16), candidates=5000, **kwargs).search(  # type: ignore[arg-type]
+        "Ferien", principal=STAFF
+    )
+    assert connection.names() == names
+    if "approximate_search" in names:
+        assert connection.executed[0][1] == {"ef_search": "1000"}
+    with pytest.raises(ConfigurationError):
+        PgVectorRetriever(connection, HashingEmbedder(16), search_strategy="schnell")  # type: ignore[arg-type]
 
 
 def test_search_edge_cases() -> None:
@@ -164,12 +196,12 @@ def test_search_edge_cases() -> None:
     assert retriever.search("  ", principal=STAFF) == []
     assert connection.executed == []
     retriever.search("und die der", principal=STAFF)  # nur Stoppwörter: keine Volltextsuche
-    assert connection.names() == ["search_dense"]
+    assert connection.names() == ["search_dense_exact"]
     with pytest.raises(ConfigurationError):
         retriever.search("x", principal=STAFF, k=0)
     with pytest.raises(ConfigurationError):
         PgVectorRetriever(connection, HashingEmbedder(16), candidates=0)
-    failing = FakeConnection(fail_on="search_dense")
+    failing = FakeConnection(fail_on="search_dense_exact")
     with pytest.raises(RuntimeError):
         PgVectorRetriever(failing, HashingEmbedder(16)).search("Ferien", principal=STAFF)
     assert failing.rollbacks == 1 and failing.closed == 1
@@ -186,7 +218,7 @@ def _with(index: int, value: object) -> tuple[object, ...]:
     [("a",), _with(5, "kein array"), _with(11, "1"), _with(6, True)],
 )
 def test_malformed_rows_are_rejected(row: tuple[object, ...]) -> None:
-    connection = FakeConnection({"search_dense": [row]})
+    connection = FakeConnection({"search_dense_exact": [row]})
     with pytest.raises(ConfigurationError):
         PgVectorRetriever(connection, HashingEmbedder(16)).search("Ferien", principal=STAFF)
 
@@ -194,13 +226,17 @@ def test_malformed_rows_are_rejected(row: tuple[object, ...]) -> None:
 def test_store_schema_and_documents(demo_chunks: list[Chunk]) -> None:
     connection = FakeConnection()
     store = PgVectorStore(connection, HashingEmbedder(16))
-    store.create_schema(16, row_level_security=True)
+    store.create_schema(16, rls="session")
     schema_sql = connection.executed[0][0]
     assert "vector(16)" in schema_sql and "{dimension}" not in schema_sql
     assert connection.names() == ["schema", "rls"] and connection.commits == 1
-    for bad in (0, 2001, "16"):
+    store.create_schema(16, rls="roles")
+    assert connection.names()[-2:] == ["schema", "rls_roles"]
+    for bad in (0, 2001, "16", True):
         with pytest.raises(ConfigurationError):
             store.create_schema(bad)  # type: ignore[arg-type]
+    with pytest.raises(ConfigurationError):
+        store.create_schema(16, rls="alles")  # type: ignore[arg-type]
 
     connection.executed.clear()
     chunks = [c for c in demo_chunks if c.doc_id.startswith("hr/")]
