@@ -14,8 +14,9 @@ from gradweight_rag import (
     LLMGenerator,
     OpenAICompatibleChat,
 )
-from gradweight_rag.generation import EXTRACTIVE_LABEL, split_sentences
+from gradweight_rag.generation import EXTRACTIVE_LABEL
 from gradweight_rag.llm import parse_chat_response
+from gradweight_rag.text import split_sentences
 
 from .http_util import Scripted, serve
 

@@ -98,7 +98,8 @@ def test_extract_numbers_swiss_formats() -> None:
     assert extract_numbers("Ab dem 50. Altersjahr, 0,70 pro km") == ["50", "0.70"]
     assert extract_numbers("um 08:00 und 8.00 Uhr") == ["8.00", "8.00"]
     assert extract_numbers("Quelle [1] und [2, 3]") == []
-    assert extract_numbers("NFH-2026-QX71") == ["2026"]
+    assert extract_numbers("NFH-2026-QX71") == ["2026", "71"]  # auch an Buchstaben
+    assert extract_numbers("CHF150000 und \uff11\uff15\uff10") == ["150000", "150"]
 
 
 def test_number_atoms_cover_date_parts() -> None:

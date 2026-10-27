@@ -228,8 +228,12 @@ verhindert wird sie nicht.
 Nach der Generierung prüft `check_grounding` unabhängig vom Modell:
 
 * mindestens eine Quellenangabe, jede verweist auf eine übergebene Quelle;
-* jede Zahl steht in den Quellen, die die betreffende Aussage zitiert (Schweizer
-  Schreibweisen wie `62'000`, `0,70` und `08:00` werden normalisiert).
+* jede Ziffernzahl und jedes Zahlwort der Aussage steht in der zitierten Quelle (nach
+  Unicode-NFKC; Schweizer Schreibweisen wie `62'000`, `0,70`, `08:00` werden
+  normalisiert; auch an Buchstaben angrenzende Ziffern wie `CHF150` zählen);
+* die Zahl steht dort in ähnlichem Wortumfeld, und der ähnlichste Quellensatz enthält sie
+  (so fällt «50 Arbeitstage» auf, wenn die Quelle «50» nur als «50. Altersjahr» kennt);
+* nach der letzten Quellenangabe folgt keine weitere Aussage.
 
 Schlägt eine Prüfung fehl, ist die Ausgabe ungültig oder ist die Suchkonfidenz zu tief,
 gibt die Pipeline die Enthaltung aus; der Grund steht in `Answer.abstain_reason`.
@@ -328,8 +332,11 @@ Kurzfassung, keine Rechtsberatung; Details mit Artikelangaben in
   nicht verschlüsselt).
 * **Seitenkanäle**: Die Antwortzeit hängt von der Gesamtgrösse des Index ab. Die
   Nicht-Interferenz gilt für Inhalte, Ränge und Scores, nicht für Laufzeiten.
-* **Belegprüfung**: Sie erkennt erfundene Zahlen und ungültige Zitate, nicht aber falsche
-  Aussagen ohne Zahlen und keine ausgeschriebenen Zahlwörter.
+* **Belegprüfung**: Sie prüft Zitate und Zahlen, nicht den Sinn. Aussagen ohne Zahlen
+  werden nur auf eine gültige Quellenangabe geprüft; vertauschte Reihenfolgen
+  («118'000 bis 92'000») und falsche Bezugsgrössen in einem sonst passenden Satz («pro
+  Monat» statt «pro Jahr») erkennt sie nicht (`tests/test_grounding.py`,
+  `test_documented_limits`).
 * **Suche**: Komposita ohne Bindestrich werden nicht zerlegt; die Hashing-Einbettung ist
   lexikalisch und erfasst keine Bedeutung. Für Synonyme braucht es ein Embedding-Modell.
 * **Konfidenzschwelle**: Der Standardwert ist auf dem Demo-Korpus kalibriert und muss für

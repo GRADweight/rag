@@ -31,7 +31,7 @@ from gradweight_rag import (
     load_directory,
 )
 from gradweight_rag.evaluation import data_dir, load_golden
-from gradweight_rag.generation import split_sentences
+from gradweight_rag.text import split_sentences
 
 
 def synthetic_documents(copies: int, seed: int = 0) -> list[Document]:

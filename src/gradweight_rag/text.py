@@ -198,12 +198,66 @@ def term_match_weight(term: str, terms: frozenset[str]) -> float:
     return 0.0
 
 
+# --- Sätze ----------------------------------------------------------------------
+
+_BOUNDARY = re.compile(r"[.!?]\s+(?=[A-ZÄÖÜ0-9«\"(])")
+_BULLET = re.compile(r"^\s*[-*•]\s+")
+# Abkürzungen, nach denen oft ein Grossbuchstabe oder eine Ziffer folgt («z. B.», «S. 3»).
+_ABBREVIATIONS = frozenset(
+    {
+        "nr", "ca", "bzw", "inkl", "exkl", "evtl", "usw", "vgl", "z", "abs", "art", "bst",
+        "ziff", "lit", "s", "fr", "hr", "dr", "prof", "st",
+    }
+)  # fmt: skip
+
+
+def _is_sentence_end(line: str, punct: int) -> bool:
+    if line[punct] != ".":
+        return True
+    word = re.search(r"(\w+)$", line[:punct])
+    if word is None:
+        return True
+    token = word.group(1)
+    # Ordnungszahlen («2. Klasse») und Abkürzungen («Nr. 12») beenden keinen Satz.
+    return not (token.isdigit() or token.casefold() in _ABBREVIATIONS)
+
+
+def split_sentences(text: str) -> list[str]:
+    """Teilt Text in Sätze, ohne an Ordnungszahlen oder Abkürzungen zu trennen.
+
+    >>> split_sentences("Ab dem 50. Altersjahr gilt das. Bus Nr. 12 nehmen. Fertig.")
+    ['Ab dem 50. Altersjahr gilt das.', 'Bus Nr. 12 nehmen.', 'Fertig.']
+    """
+    sentences: list[str] = []
+    for raw_line in text.splitlines():
+        line = _BULLET.sub("", raw_line).strip()
+        start = 0
+        for match in _BOUNDARY.finditer(line):
+            if _is_sentence_end(line, match.start()):
+                sentences.append(line[start : match.start() + 1].strip())
+                start = match.end()
+        if line[start:].strip():
+            sentences.append(line[start:].strip())
+    return [s for s in sentences if s]
+
+
 # --- Zahlen für die Belegprüfung -----------------------------------------------
 
 _NUMBER = re.compile(
-    r"(?<!\w)(?:[0-9]{1,3}(?:['’  ][0-9]{3})+(?:[.,][0-9]+)?|[0-9]+(?:[.,:][0-9]+)*)"
+    r"(?<![0-9])(?:[0-9]{1,3}(?:['’\u00a0\u202f][0-9]{3})+(?:[.,][0-9]+)?|[0-9]+(?:[.,:][0-9]+)*)(?![0-9])"
 )
 _CITATION = re.compile(r"\[\s*[0-9]+(?:\s*,\s*[0-9]+)*\s*\]")
+_NUMBER_WORD = re.compile(
+    r"(?:null|eins|ein|zwei|drei|vier|funf|sechs|sieben|acht|neun|zehn|elf|zwolf|zwanzig|"
+    r"dreissig|vierzig|funfzig|sechzig|siebzig|achtzig|neunzig|hundert|tausend|millionen|"
+    r"million|milliarden|milliarde|und)+"
+)
+_NOT_NUMBER_WORDS = frozenset({"ein", "und", "einund", "unde"})
+
+
+def nfkc(text: str) -> str:
+    """Unicode-NFKC: Vollbreiten-Ziffern und ähnliche Zeichen werden zu ASCII."""
+    return unicodedata.normalize("NFKC", text)
 
 
 def strip_citations(text: str) -> str:
@@ -212,7 +266,7 @@ def strip_citations(text: str) -> str:
 
 
 def _canonical_number(raw: str) -> tuple[str, list[str]]:
-    cleaned = re.sub(r"['’  ]", "", raw)
+    cleaned = re.sub(r"['’\u00a0\u202f]", "", raw)
     groups = re.split(r"[.,:]", cleaned)
     first = groups[0].lstrip("0") or "0"
     canonical = ".".join([first, *groups[1:]])
@@ -222,16 +276,21 @@ def _canonical_number(raw: str) -> tuple[str, list[str]]:
     return canonical, parts
 
 
+def number_matches(text: str) -> list[tuple[str, int, int]]:
+    """Zahlen als ``(kanonisch, start, ende)``; auch an Buchstaben angrenzend («CHF150»)."""
+    return [(_canonical_number(m.group(0))[0], m.start(), m.end()) for m in _NUMBER.finditer(text)]
+
+
 def extract_numbers(text: str) -> list[str]:
     """Zahlen in kanonischer Form (Reihenfolge des Auftretens).
 
-    Tausendertrennzeichen werden entfernt, Dezimalkomma wird zum Punkt,
-    ``:`` in Uhrzeiten ebenfalls. Quellenmarker zählen nicht als Zahlen.
+    Der Text wird zuerst nach NFKC normalisiert. Tausendertrennzeichen werden entfernt,
+    Dezimalkomma und ``:`` in Uhrzeiten werden zum Punkt. Quellenmarker zählen nicht.
 
-    >>> extract_numbers("CHF 62'000 bis 0,70; um 08:00 Uhr [2]")
-    ['62000', '0.70', '8.00']
+    >>> extract_numbers("CHF 62'000 bis 0,70; um 08:00 Uhr, CHF１５０ [2]")
+    ['62000', '0.70', '8.00', '150']
     """
-    return [_canonical_number(m.group(0))[0] for m in _NUMBER.finditer(strip_citations(text))]
+    return [number for number, _, _ in number_matches(strip_citations(nfkc(text)))]
 
 
 def number_atoms(texts: Iterable[str]) -> frozenset[str]:
@@ -242,8 +301,21 @@ def number_atoms(texts: Iterable[str]) -> frozenset[str]:
     """
     atoms: set[str] = set()
     for text in texts:
-        for match in _NUMBER.finditer(text):
+        for match in _NUMBER.finditer(nfkc(text)):
             canonical, parts = _canonical_number(match.group(0))
             atoms.add(canonical)
             atoms.update(parts)
     return frozenset(atoms)
+
+
+def extract_number_words(text: str) -> list[str]:
+    """Ausgeschriebene Zahlwörter (normalisiert), z. B. ``zwei``, ``hundertfunfzigtausend``.
+
+    >>> extract_number_words("Zwei Wochen und ein Tag, hundertfünfzigtausend Franken")
+    ['zwei', 'hundertfunfzigtausend']
+    """
+    return [
+        token
+        for token in tokenize(strip_citations(nfkc(text)))
+        if token not in _NOT_NUMBER_WORDS and _NUMBER_WORD.fullmatch(token)
+    ]

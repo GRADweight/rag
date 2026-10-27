@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 import secrets
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -13,7 +12,7 @@ from .embeddings import HashingEmbedder, dot
 from .errors import ConfigurationError
 from .llm import ChatModel
 from .prompting import PromptConfig, build_messages, parse_model_output
-from .text import Analyzer, term_match_weight
+from .text import Analyzer, split_sentences, term_match_weight
 
 EXTRACTIVE_LABEL = "Wörtliche Auszüge aus den freigegebenen Unterlagen (ohne Sprachmodell)"
 
@@ -77,47 +76,6 @@ class LLMGenerator:
             return Generation(text="", abstain=True, error=f"invalid_model_output: {exc}")
         text = output.answer.replace(self.prompt.marker, " ")
         return Generation(text=" ".join(text.split()), abstain=output.abstain)
-
-
-_BOUNDARY = re.compile(r"[.!?]\s+(?=[A-ZÄÖÜ0-9«\"(])")
-_BULLET = re.compile(r"^\s*[-*•]\s+")
-# Abkürzungen, nach denen oft ein Grossbuchstabe oder eine Ziffer folgt («z. B.», «S. 3»).
-_ABBREVIATIONS = frozenset(
-    {
-        "nr", "ca", "bzw", "inkl", "exkl", "evtl", "usw", "vgl", "z", "abs", "art", "bst",
-        "ziff", "lit", "s", "fr", "hr", "dr", "prof", "st",
-    }
-)  # fmt: skip
-
-
-def _is_sentence_end(line: str, punct: int) -> bool:
-    if line[punct] != ".":
-        return True
-    word = re.search(r"(\w+)$", line[:punct])
-    if word is None:
-        return True
-    token = word.group(1)
-    # Ordnungszahlen («2. Klasse») und Abkürzungen («Nr. 12») beenden keinen Satz.
-    return not (token.isdigit() or token.casefold() in _ABBREVIATIONS)
-
-
-def split_sentences(text: str) -> list[str]:
-    """Teilt Text in Sätze, ohne an Ordnungszahlen oder Abkürzungen zu trennen.
-
-    >>> split_sentences("Ab dem 50. Altersjahr gilt das. Bus Nr. 12 nehmen. Fertig.")
-    ['Ab dem 50. Altersjahr gilt das.', 'Bus Nr. 12 nehmen.', 'Fertig.']
-    """
-    sentences: list[str] = []
-    for raw_line in text.splitlines():
-        line = _BULLET.sub("", raw_line).strip()
-        start = 0
-        for match in _BOUNDARY.finditer(line):
-            if _is_sentence_end(line, match.start()):
-                sentences.append(line[start : match.start() + 1].strip())
-                start = match.end()
-        if line[start:].strip():
-            sentences.append(line[start:].strip())
-    return [s for s in sentences if s]
 
 
 class ExtractiveGenerator:
