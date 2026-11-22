@@ -46,16 +46,21 @@ def test_bm25_matches_hand_computation() -> None:
     full = index.view(hr)
     idf = math.log(1 + (3 - 2 + 0.5) / (2 + 0.5))
     expected = {1: idf * 4.4 / 3.65, 0: idf * 2.2 / 2.2}
-    assert index.bm25_search(["apfel"], full, 10) == pytest.approx(
-        sorted(expected.items(), key=lambda kv: -kv[1])
-    )
+    got = sorted(index.bm25_search(["apfel"], full, 10), key=lambda kv: -kv[1])
+    expected_sorted = sorted(expected.items(), key=lambda kv: -kv[1])
+    # Positionen exakt, Scores per pytest.approx (flach: pytest.approx unterstützt
+    # keine verschachtelten Datenstrukturen wie Listen von Tupeln).
+    assert [p for p, _ in got] == [p for p, _ in expected_sorted]
+    assert [s for _, s in got] == pytest.approx([s for _, s in expected_sorted])
     assert index.idf("apfel", full) == pytest.approx(idf)
 
     # Ohne Zugriff auf d2: Statistik nur über d1 und d3 (N=2, df=1, avgdl=1.5).
     restricted = index.view(Principal.create("gast"))
     assert restricted.positions == (0, 2)
     idf_r = math.log(1 + (2 - 1 + 0.5) / 1.5)
-    assert index.bm25_search(["apfel"], restricted, 10) == pytest.approx([(0, idf_r * 2.2 / 2.5)])
+    got_r = index.bm25_search(["apfel"], restricted, 10)
+    assert [p for p, _ in got_r] == [0]
+    assert [s for _, s in got_r] == pytest.approx([idf_r * 2.2 / 2.5])
 
 
 def test_ties_are_broken_by_chunk_id_not_position() -> None:
